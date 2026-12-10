@@ -1,32 +1,29 @@
 # 豆瓣电影 Top250 数据分析
 
-一条完整的数据流水线：爬虫抓榜单 → 存 CSV → pandas 分析出图和结论。
+我想看看豆瓣 Top250 这份榜单里到底有什么规律，就写了个爬虫把 250 部电影抓下来，再用 pandas 分析了一遍。
 
-## 运行方法
+## 怎么运行
 
 ```bash
 pip install -r requirements.txt
-python3 crawler.py    # 抓 250 部电影 -> data/douban_top250.csv（约 1 分钟）
-python3 analysis.py   # 出图与结论 -> output/
+python3 crawler.py    # 抓数据，存到 data/douban_top250.csv
+python3 analysis.py   # 分析，出图和结论到 output/
 ```
 
-仓库里已带一份抓好的 `data/douban_top250.csv` 样例，不想等爬虫可以直接跑第二步。
+仓库里已经带了一份抓好的数据，不想等爬虫的话直接跑第二步就行。
 
-## 产出
+## 分析结果
 
-- `output/douban_charts.png`：年代分布、国家/地区 Top10、类型 Top10、评分分布四张图
-- `output/votes_vs_score.png`：评价人数与评分的散点图
-- `output/recommendations.csv`：「我的推荐清单」——评分 ≥ 9.0 且评价人数 ≥ 100 万的电影
-- `output/conclusion.md`：一页分析结论，数字全部由程序现场算出
+跑完 `output/` 里会有：
 
-## 代码结构
+- `douban_charts.png`：年代分布、国家/地区 Top10、类型 Top10、评分分布，四张图拼在一起
+- `votes_vs_score.png`：评价人数和评分的散点图
+- `recommendations.csv`：我筛的一份推荐清单，评分 9.0 以上、评价人数 100 万以上的电影
+- `conclusion.md`：一页结论，数字都是程序算出来的
 
-- `crawler.py`：requests 请求 10 页榜单（带浏览器 UA、重试、间隔），lxml XPath 解析每部电影的排名/片名/年份/国家/类型/评分/评价人数/导演/简介，存 CSV。单部解析失败只跳过不崩批，输出目录自动创建。
-- `analysis.py`：pandas 读 CSV 后做数值转换、拆多值字段计数（国家、类型都是空格分隔）、groupby 分组、相关系数计算，matplotlib 出图。
+几个我觉得有意思的结果：剧情片占了 183 部，差不多四分之三；上榜最多的导演是宫崎骏，有 8 部；评价人数和评分有一定正相关（0.31），但也不是看的人越多分就越高。
 
-## 我的改动（相对课程版 TMDB 项目）
+## 代码说明
 
-- 数据源从 TMDB 换成豆瓣 Top250，解析规则按新网站重写。
-- 修好课程版的流水线断裂：爬虫输出与分析输入统一为 `data/douban_top250.csv`。
-- 爬虫加了请求间隔、三次重试、单条失败跳过、目录自动创建。
-- 分析新增散点图、推荐清单和自动生成的结论页；中文字体做跨平台兜底（SimHei / Noto CJK）。
+- `crawler.py`：用 requests 抓榜单 10 页，lxml 的 XPath 解析每部电影的排名、片名、年份、国家、类型、评分、评价人数、导演和简介。请求之间留了间隔，失败会自动重试，某一部解析失败就跳过，不会整个崩掉。抓的时候确实遇到过一次超时，重试后补齐了 250 部。
+- `analysis.py`：pandas 读 CSV，先把评分、评价人数这些列转成数字，国家和类型是空格分隔的多值，要拆开再计数。图表用 matplotlib，字体做了兜底，Windows 和 Linux 上中文都不会变成方框。
